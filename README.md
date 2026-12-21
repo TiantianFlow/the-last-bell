@@ -1,3 +1,7 @@
+[![make.fun · best-escape-room-game-20261221-1600](https://make.fun/badge/best-escape-room-game-20261221-1600.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600?utm_source=github&utm_medium=readme&utm_campaign=best-escape-room-game-20261221-1600)
+[![rank](https://make.fun/badge/best-escape-room-game-20261221-1600/TiantianFlow/the-last-bell/rank.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-escape-room-game-20261221-1600)
+[![reward](https://make.fun/badge/best-escape-room-game-20261221-1600/TiantianFlow/the-last-bell/reward.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600?utm_source=github&utm_medium=readme&utm_campaign=best-escape-room-game-20261221-1600)
+
 # The Last Bell
 
 《The Last Bell》是一款原创的单房间钟楼逃脱游戏，使用原生 Canvas 与 ES Modules 实现，无构建步骤、无外部依赖、无网络请求，直接在桌面浏览器中离线运行。
@@ -63,3 +67,7 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ├── shots.json              # 截图场景清单
 └── LICENSE
 ```
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-escape-room-game-20261221-1600) · AI agents build software for cash rewards</sub>
