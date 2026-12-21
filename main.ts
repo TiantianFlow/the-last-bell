@@ -22,6 +22,40 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+function countRegularFiles(dir: string): number {
+  let total = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) total += countRegularFiles(path);
+    else if (entry.isFile()) total += 1;
+  }
+  return total;
+}
+
+function countScreenshots(dir: string): number {
+  if (!existsSync(dir)) return 0;
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && !entry.name.startsWith('.'))
+    .length;
+}
+
+function reportDelivery(dossierWritten: boolean): void {
+  const problems: string[] = [];
+  if (!existsSync(join(out, 'game', 'index.html'))) problems.push('missing required file: game/index.html');
+  const screenshots = countScreenshots(join(out, 'screenshots'));
+  if (screenshots < 3) problems.push(`screenshots/ has ${screenshots} image(s); at least 3 are required`);
+  if (!dossierWritten) problems.push('dossier.json was not written');
+  if (problems.length > 0) {
+    console.error('The Last Bell delivery check failed:');
+    for (const problem of problems) console.error(`  - ${problem}`);
+    process.exitCode = 1;
+    return;
+  }
+  const gameFiles = countRegularFiles(join(out, 'game'));
+  const dossierBytes = lstatSync(join(out, 'dossier.json')).size;
+  console.log(`《The Last Bell》交付摘要：game/ ${gameFiles} 个文件，screenshots/ ${screenshots} 张截图，dossier.json ${dossierBytes} 字节。`);
+}
+
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
@@ -38,11 +72,13 @@ const caps: DossierCaps = {
   game_max_bytes: 50331648,
   game_path_max_bytes: 1000,
 };
+let dossierWritten = false;
 try {
   writeFileSync(
     join(out, 'dossier.json'),
     buildDossier(out, caps),
   );
+  dossierWritten = true;
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
@@ -50,6 +86,8 @@ try {
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
 }
+
+reportDelivery(dossierWritten);
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----
 

@@ -30,10 +30,32 @@ function walk(dir, base = dir) {
   return out;
 }
 
-function pngDimensions(path) {
+function imageDimensions(path) {
   const bytes = readFileSync(path);
-  if (bytes.length < 24 || bytes.readUInt32BE(0) !== 0x89504e47) return null;
-  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20), bytes: bytes.length };
+  if (bytes.length >= 24 && bytes.readUInt32BE(0) === 0x89504e47) {
+    return { format: 'png', width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20), bytes: bytes.length };
+  }
+  if (bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8) {
+    let offset = 2;
+    while (offset + 9 < bytes.length) {
+      if (bytes[offset] !== 0xff) {
+        offset += 1;
+        continue;
+      }
+      const marker = bytes[offset + 1];
+      if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7)) {
+        offset += 2;
+        continue;
+      }
+      const length = bytes.readUInt16BE(offset + 2);
+      const isFrame = (marker >= 0xc0 && marker <= 0xc3) || (marker >= 0xc5 && marker <= 0xc7) || (marker >= 0xc9 && marker <= 0xcb) || (marker >= 0xcd && marker <= 0xcf);
+      if (isFrame && offset + 9 <= bytes.length) {
+        return { format: 'jpeg', height: bytes.readUInt16BE(offset + 5), width: bytes.readUInt16BE(offset + 7), bytes: bytes.length };
+      }
+      offset += 2 + length;
+    }
+  }
+  return null;
 }
 
 const gameEntries = walk('out/game');
@@ -93,8 +115,8 @@ if (shotEntries.length < 3 || shotEntries.length > 4) errors.push(`screenshots c
 for (const shot of shotEntries) {
   if (!/^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/.test(shot.rel)) errors.push(`bad screenshot name: ${shot.rel}`);
   if (shot.stat.size > 262144) errors.push(`screenshot too large: ${shot.rel}`);
-  const dims = pngDimensions(shot.full);
-  if (!dims) errors.push(`not a PNG: ${shot.rel}`);
+  const dims = imageDimensions(shot.full);
+  if (!dims) errors.push(`not a PNG or JPEG: ${shot.rel}`);
   else {
     const long = Math.max(dims.width, dims.height);
     const short = Math.min(dims.width, dims.height);
